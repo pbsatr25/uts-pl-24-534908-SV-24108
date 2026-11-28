@@ -431,6 +431,16 @@ td .btn + .btn {
   background: #dcfce7;
 }
 
+.badge--perpanjang {
+  margin-left: 0.35rem;
+  color: #6b21a8;
+  background: #f3e8ff;
+}
+
+.baris-perpanjang td {
+  background: #faf5ff;
+}
+
 .badge--terlambat {
   margin-left: 0.35rem;
   color: #fff;
