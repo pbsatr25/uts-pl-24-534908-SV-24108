@@ -13,6 +13,7 @@ export const tugasApi = {
   ubah: (id, data) => http.put(`/tugas/${id}`, data).then((r) => r.data),
   ubahStatus: (id, status) => http.patch(`/tugas/${id}`, { status }).then((r) => r.data),
   hapus: (id) => http.delete(`/tugas/${id}`).then((r) => r.data),
+  perpanjang: (id, data) => http.post(`/tugas/${id}/perpanjangan`, data).then((r) => r.data),
 }
 
 /** Pesan error yang ramah untuk ditampilkan ke pengguna. */
