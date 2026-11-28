@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Tugas extends Model
 {
@@ -54,6 +55,16 @@ class Tugas extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Riwayat perpanjangan tenggat, urut dari perpanjangan pertama.
+     *
+     * @return HasMany<PerpanjanganTenggat, $this>
+     */
+    public function perpanjangan(): HasMany
+    {
+        return $this->hasMany(PerpanjanganTenggat::class)->orderBy('ke');
     }
 
     /**
