@@ -26,6 +26,9 @@ class TugasResource extends JsonResource
             'terlambat' => $this->tenggat !== null
                 && $this->status !== 'selesai'
                 && $this->tenggat->isBefore(today()),
+            // Dihitung lewat withCount('perpanjangan') di TugasController; tugas yang baru
+            // dibuat (store) belum pernah diperpanjang, jadi 0.
+            'jumlah_perpanjangan' => (int) ($this->perpanjangan_count ?? 0),
             'dibuat_pada' => $this->created_at?->toIso8601String(),
             'diperbarui_pada' => $this->updated_at?->toIso8601String(),
         ];
