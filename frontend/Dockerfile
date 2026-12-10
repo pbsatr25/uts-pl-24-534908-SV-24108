@@ -7,8 +7,9 @@
 # Node.js, node_modules, dan kode sumber tidak ikut ke image akhir.
 # Build context: folder frontend/  ->  docker build -t uts-frontend ./frontend
 # ===========================================================================
-ARG NODE_IMAGE=node:24.21.0-alpine3.24
-ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.31.6-alpine3.24
+# Versi dikunci sampai patch DAN digest sha256 (tag bisa ditimpa, digest tidak). Varian alpine = kecil.
+ARG NODE_IMAGE=node:24.21.0-alpine3.24@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1
+ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.31.7-alpine3.24@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
 
 # ---------------------------------------------------------------------------
 # Tahap 1 - build
@@ -37,6 +38,11 @@ RUN npm run build
 # ---------------------------------------------------------------------------
 FROM ${NGINX_IMAGE} AS runtime
 
+# Tambalan keamanan paket Alpine (Trivy: brotli, openssl, curl, musl, zlib, ...) diambil saat
+# build. Butuh root sebentar; setelah itu kembali ke uid 101 lewat USER di bawah.
+USER root
+RUN apk upgrade --no-cache
+
 # Template diproses envsubst saat container start menjadi /etc/nginx/conf.d/default.conf.
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 
@@ -50,7 +56,11 @@ COPY --from=build /app/dist /usr/share/nginx/html
 ENV API_UPSTREAM=http://backend:8000 \
     NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 
-# Image nginx-unprivileged berjalan sebagai user nginx (uid 101) di port 8080.
+# Ditulis eksplisit walaupun base image nginx-unprivileged sudah memakai uid 101:
+# Dockerfile ini sendiri yang menjamin container tidak berjalan sebagai root.
+# Berkas di /usr/share/nginx/html milik root, jadi nginx hanya bisa membacanya.
+USER 101
+
 EXPOSE 8080
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
