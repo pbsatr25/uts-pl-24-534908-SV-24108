@@ -1,0 +1,60 @@
+name: Trivy
+
+# Memindai kerentanan dan kesalahan konfigurasi:
+# - setiap push ke branch mana pun, supaya celah baru ketahuan sebelum di-merge;
+# - setiap Senin 01:00 UTC (08:00 WIB), karena CVE baru terus diumumkan walaupun kode tidak
+#   berubah: dependency yang aman minggu lalu bisa rentan minggu ini.
+on:
+  push:
+    branches: ['**']
+  schedule:
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Image Trivy dikunci sampai digest, sama persis dengan yang dijalankan di laptop.
+  TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+  # Hanya HIGH dan CRITICAL, dan hanya yang sudah punya tambalan (--ignore-unfixed):
+  # celah yang belum ada perbaikannya tidak bisa ditindaklanjuti hari ini.
+  # --exit-code 1 membuat job gagal (merah) bila masih ada temuan.
+  TRIVY_ARGS: --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress --skip-version-check
+
+jobs:
+  trivy:
+    name: Trivy Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Build image backend dan frontend
+        run: |
+          docker build -t uts-pl-backend:scan ./backend
+          docker build -t uts-pl-frontend:scan ./frontend
+
+      # Dependency (composer.lock, package-lock.json), rahasia yang ter-commit, dan
+      # kesalahan konfigurasi Dockerfile (mis. berjalan sebagai root).
+      - name: Scan repositori (dependency, secret, misconfig)
+        run: |
+          # shellcheck disable=SC2086  # TRIVY_ARGS sengaja dipecah menjadi beberapa flag
+          docker run --rm -v "$PWD:/src:ro" -v trivy-cache:/root/.cache "$TRIVY_IMAGE" \
+            fs --scanners vuln,secret,misconfig $TRIVY_ARGS /src
+
+      # Langkah berikutnya tetap jalan walaupun langkah sebelumnya menemukan celah,
+      # supaya satu run memberi laporan lengkap; job tetap gagal bila ada yang gagal.
+      - name: Scan image backend
+        if: ${{ !cancelled() }}
+        run: |
+          # shellcheck disable=SC2086  # TRIVY_ARGS sengaja dipecah menjadi beberapa flag
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+            "$TRIVY_IMAGE" image $TRIVY_ARGS uts-pl-backend:scan
+
+      - name: Scan image frontend
+        if: ${{ !cancelled() }}
+        run: |
+          # shellcheck disable=SC2086  # TRIVY_ARGS sengaja dipecah menjadi beberapa flag
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache \
+            "$TRIVY_IMAGE" image $TRIVY_ARGS uts-pl-frontend:scan

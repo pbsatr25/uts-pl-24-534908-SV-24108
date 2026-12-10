@@ -1,6 +1,10 @@
 # Konfigurasi rahasia untuk Docker Compose (salin dari .env.example)
 .env
 
+# Laporan praktikum (LaTeX, screenshot, PDF) dikumpulkan terpisah lewat Classroom,
+# bukan bagian dari kode aplikasi.
+/Laporan PDF P3_24_534908_SV_24108_Prihastomo Budi Satrio3/
+
 # Berkas sistem operasi dan editor
 .DS_Store
 Thumbs.db
