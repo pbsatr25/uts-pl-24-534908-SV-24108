@@ -83,8 +83,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "${BACKEND_PORT:-8000}:8000"
+    # Tanpa ports: sengaja. Browser memanggil /api lewat Nginx di service frontend, yang
+    # menghubungi backend:8000 di network internal. Membuka 8000 ke host hanya memberi jalan
+    # pintas yang melewati Nginx, termasuk ke /health yang menyebut nama host basis data.
     networks:
       - todo-net
     # Saat container db mati, nama "db" hilang dari DNS internal Docker dan pencariannya
@@ -119,6 +120,7 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+    # Satu-satunya pintu masuk aplikasi untuk pengguna, jadi sengaja dibuka ke semua alamat.
     ports:
       - "${FRONTEND_PORT:-8080}:8080"
     networks:
@@ -143,6 +145,8 @@ services:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prom-data:/prometheus            # riwayat metrik tidak hilang saat container diganti
+    # Dipertahankan untuk admin membuka /targets dan /alerts. Prometheus TIDAK punya login,
+    # jadi hanya boleh dibuka ke 127.0.0.1 (laptop sendiri), tidak pernah ke jaringan.
     ports:
       - "127.0.0.1:9090:9090"
     networks:
@@ -160,6 +164,8 @@ services:
       - grafana-data:/var/lib/grafana
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    # Dipertahankan untuk membuka dashboard. Ada login admin, tapi tetap hanya ke 127.0.0.1
+    # supaya halaman login Grafana tidak bisa dicoba-tebak dari komputer lain.
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
@@ -169,12 +175,13 @@ services:
     logging: *logging-terbatas
 
   # CPU dan memori tiap container, dibaca dari cgroup lewat folder host (read-only).
+  # privileged: true sengaja DIHAPUS (memberi hampir semua hak root host ke container);
+  # sudah diuji: tanpa itu cAdvisor tetap membaca CPU/memori dan nama ketujuh container.
   cadvisor:
     # v0.57.0, bukan v0.49.1 dari modul: v0.49.1 memakai Docker API 1.41 yang ditolak
     # Docker 29 (minimal 1.44), sehingga cAdvisor tidak tahu nama container.
     image: ghcr.io/google/cadvisor:v0.57.0
     restart: unless-stopped
-    privileged: true
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:ro

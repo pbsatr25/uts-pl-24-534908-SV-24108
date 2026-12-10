@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\PerpanjanganTenggatController;
 use App\Http\Controllers\Api\TugasController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,4 +17,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Parameter dinamai {tugas}; tanpa ini Laravel menjadikannya {tuga}.
     Route::apiResource('tugas', TugasController::class)
         ->parameters(['tugas' => 'tugas']);
+
+    Route::get('/tugas/{tugas}/perpanjangan', [PerpanjanganTenggatController::class, 'index'])
+        ->name('tugas.perpanjangan.index');
+    Route::post('/tugas/{tugas}/perpanjangan', [PerpanjanganTenggatController::class, 'store'])
+        ->name('tugas.perpanjangan.store');
 });

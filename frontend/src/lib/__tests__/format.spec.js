@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatTanggal, hitungRingkasan, LABEL_STATUS } from '../format'
+import { formatTanggal, hitungRingkasan, LABEL_STATUS, tambahHari } from '../format'
 
 describe('format', () => {
+  it('menambah hari pada tanggal ISO, termasuk melewati akhir bulan dan tahun', () => {
+    expect(tambahHari('2026-12-10', 7)).toBe('2026-12-17')
+    expect(tambahHari('2026-11-28', 7)).toBe('2026-12-05')
+    expect(tambahHari('2026-12-29', 7)).toBe('2027-01-05')
+  })
+
   it('memformat tanggal ISO menjadi tanggal Indonesia', () => {
     expect(formatTanggal('2026-10-25')).toBe('25 Okt 2026')
     expect(formatTanggal(null)).toBe('-')

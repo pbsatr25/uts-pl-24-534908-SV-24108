@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "c69c818a-b1ac-47f5-beeb-2adfa69b7305",
     "name": "UTS PL - To-Do List API",
-    "description": "RESTful API To-Do List (Laravel 12 + Sanctum) untuk UTS Konstruksi dan Evolusi Perangkat Lunak.\n\nPrihastomo Budi Satrio - 24/534908/SV/24108.\n\nJalankan berurutan lewat Run collection. Request Login menyimpan token ke variabel `token`, request Tambah tugas menyimpan `tugas_id`, dan request Logout mengosongkan token lagi.\n\n`base_url`:\n- lokal (`php artisan serve`): http://127.0.0.1:8000/api\n- Docker Compose lewat frontend Nginx: http://localhost:8080/api\n- Docker Compose langsung ke backend: http://localhost:8000/api",
+    "description": "RESTful API To-Do List (Laravel 12 + Sanctum) untuk UTS Konstruksi dan Evolusi Perangkat Lunak.\n\nPrihastomo Budi Satrio - 24/534908/SV/24108.\n\nJalankan berurutan lewat Run collection. Request Login menyimpan token ke variabel `token`, request Tambah tugas menyimpan `tugas_id`, dan request Logout mengosongkan token lagi.\n\n`base_url`:\n- lokal (`php artisan serve`): http://127.0.0.1:8000/api\n- Docker Compose lewat frontend Nginx: http://localhost:8080/api",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "50393220",
     "_collection_link": "https://go.postman.co/collection/50393220-c69c818a-b1ac-47f5-beeb-2adfa69b7305?source=collection_link"

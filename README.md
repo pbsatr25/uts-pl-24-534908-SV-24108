@@ -93,8 +93,8 @@ bukan ditulis di komponen. Nilainya `/api`: saat `npm run dev` diteruskan proxy 
 
 | Image | Dockerfile | Isi |
 | --- | --- | --- |
-| Backend | [`backend/Dockerfile`](backend/Dockerfile) | Multi-stage `vendor` → `runtime`, base `dunglas/frankenphp:1.12.7-php8.2.34-alpine`. Laravel dilayani **FrankenPHP** di port 8000, berjalan sebagai user `laravel` (bukan root) |
-| Frontend | [`frontend/Dockerfile`](frontend/Dockerfile) | Multi-stage: `node:24.21.0-alpine3.24` menjalankan `npm ci` + `npm run build`, lalu hasil `dist/` disajikan `nginxinc/nginx-unprivileged:1.31.6-alpine3.24` di port 8080 (tanpa `node_modules`) |
+| Backend | [`backend/Dockerfile`](backend/Dockerfile) | Multi-stage `vendor` → `runtime`, base `dunglas/frankenphp:1.14.0-php8.2.36-alpine` (dikunci sampai digest). Laravel dilayani **FrankenPHP** di port 8000, berjalan sebagai user `laravel` (bukan root); kode aplikasi milik root sehingga hanya bisa dibaca, yang bisa ditulis hanya `storage/`, `bootstrap/cache/`, `database/`, dan `.env` |
+| Frontend | [`frontend/Dockerfile`](frontend/Dockerfile) | Multi-stage: `node:24.21.0-alpine3.24` menjalankan `npm ci` + `npm run build`, lalu hasil `dist/` disajikan `nginxinc/nginx-unprivileged:1.31.7-alpine3.24` sebagai uid 101 di port 8080 (tanpa `node_modules`) |
 
 `composer.json` + `composer.lock` (dan `package.json` + `package-lock.json`) disalin dan dipasang
 sebelum kode aplikasi, sehingga layer dependency tetap diambil dari cache selama dependency tidak
@@ -120,7 +120,7 @@ Browser ──:8080──► frontend (Nginx) ──/api──► backend:8000 (
 | Service | Image | Port di laptop | Keterangan |
 | --- | --- | --- | --- |
 | `db` | `mysql:8.4.11` | tidak dibuka | Data di named volume `db-data` |
-| `backend` | build `backend/` | 8000 | Terhubung ke host `db` (nama service) |
+| `backend` | build `backend/` | – (tidak dibuka ke host) | Terhubung ke host `db` (nama service); dijangkau browser hanya lewat Nginx di `frontend` |
 | `frontend` | build `frontend/` | 8080 | Meneruskan `/api` ke `http://backend:8000` (nama service) |
 
 ```bash

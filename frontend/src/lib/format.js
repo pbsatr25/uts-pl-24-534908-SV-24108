@@ -23,6 +23,14 @@ export function formatTanggal(iso) {
   })
 }
 
+/** '2026-12-10' + 7 hari -> '2026-12-17'. Dihitung sebagai tanggal lokal, bukan UTC. */
+export function tambahHari(iso, jumlah) {
+  const [tahun, bulan, hari] = iso.split('-').map(Number)
+  const tanggal = new Date(tahun, bulan - 1, hari + jumlah)
+  const dua = (n) => String(n).padStart(2, '0')
+  return `${tanggal.getFullYear()}-${dua(tanggal.getMonth() + 1)}-${dua(tanggal.getDate())}`
+}
+
 /** Jumlah tugas per status untuk kartu ringkasan dan tab filter. */
 export function hitungRingkasan(daftar) {
   const ringkasan = { semua: daftar.length, belum: 0, proses: 0, selesai: 0 }

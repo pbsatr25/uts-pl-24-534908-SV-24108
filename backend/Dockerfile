@@ -4,11 +4,13 @@
 # Image backend Laravel 12 yang dilayani FrankenPHP (Caddy + PHP dalam satu binary),
 # menggantikan `php artisan serve` maupun PHP-FPM + Nginx.
 #
-# Versi dikunci sampai patch (FrankenPHP 1.12.7, PHP 8.2.34, Alpine), bukan latest,
-# supaya hasil build hari ini sama dengan hasil build bulan depan.
+# Versi dikunci sampai patch (FrankenPHP 1.14.0, PHP 8.2.36, Alpine), bukan latest,
+# DAN sampai digest sha256: tag masih bisa ditimpa pemiliknya (re-push), digest tidak.
+# Varian alpine dipilih karena kecil: makin sedikit paket, makin sedikit celah.
+# 1.14.0 menggantikan 1.12.7: binary Go FrankenPHP versi lama membawa 20 CVE HIGH/CRITICAL (Trivy).
 # Build context: folder backend/  ->  docker build -t uts-backend ./backend
 # ===========================================================================
-ARG FRANKENPHP_IMAGE=dunglas/frankenphp:1.12.7-php8.2.34-alpine
+ARG FRANKENPHP_IMAGE=dunglas/frankenphp:1.14.0-php8.2.36-alpine@sha256:3125fbe838f0f793b8b65d9566b1a6875a3f3c3f16b8f5726cfad5d242a0ae78
 
 # ---------------------------------------------------------------------------
 # Tahap 1 - vendor
@@ -17,7 +19,7 @@ ARG FRANKENPHP_IMAGE=dunglas/frankenphp:1.12.7-php8.2.34-alpine
 # ---------------------------------------------------------------------------
 FROM ${FRANKENPHP_IMAGE} AS vendor
 
-COPY --from=composer:2.8.12 /usr/bin/composer /usr/bin/composer
+COPY --from=composer:2.8.12@sha256:5248900ab8b5f7f880c2d62180e40960cd87f60149ec9a1abfd62ac72a02577c /usr/bin/composer /usr/bin/composer
 
 WORKDIR /app
 
@@ -39,29 +41,40 @@ RUN composer dump-autoload --no-dev --optimize --classmap-authoritative
 # ---------------------------------------------------------------------------
 FROM ${FRANKENPHP_IMAGE} AS runtime
 
+# apk upgrade: base image dikunci digest, tapi paket Alpine di dalamnya bisa sudah punya tambalan
+# keamanan (Trivy: brotli, openssl, curl, musl, zlib, ...). Tambalan diambil saat build.
 # pdo_mysql untuk MySQL di Docker Compose. opcache dan pdo_sqlite sudah bawaan image.
-RUN install-php-extensions pdo_mysql
+RUN apk upgrade --no-cache \
+    && install-php-extensions pdo_mysql
 
 # Konfigurasi produksi PHP bawaan image (display_errors=Off, dsb) + pengaturan proyek.
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/php/app.ini $PHP_INI_DIR/conf.d/zz-app.ini
 COPY docker/caddy/access-log.caddy /etc/frankenphp/access-log.caddy
 
-# User biasa tanpa hak root. Caddy butuh menulis ke /config/caddy dan /data/caddy,
-# dan Laravel butuh membuat .env di /app. Folder /app bawaan base image dimiliki root,
-# sedangkan COPY --chown hanya mengubah pemilik isi yang disalin, bukan folder tujuannya.
+# User biasa tanpa hak root. Caddy (FrankenPHP) butuh menulis ke /config/caddy dan /data/caddy.
 RUN addgroup -S -g 1000 laravel \
     && adduser -S -D -H -u 1000 -G laravel -h /app laravel \
-    && mkdir -p /app /config/caddy /data/caddy \
-    && chown -R laravel:laravel /app /config /data
+    && mkdir -p /config/caddy /data/caddy \
+    && chown -R laravel:laravel /config /data
 
 WORKDIR /app
 
-# --chown langsung saat menyalin, bukan RUN chown -R terpisah,
-# karena chown terpisah menggandakan seluruh vendor/ ke layer baru.
-COPY --from=vendor --chown=laravel:laravel /app /app
+# Least privilege: kode aplikasi dan vendor/ tetap milik root, jadi user laravel hanya bisa
+# MEMBACANYA. Kalau penyerang berhasil menjalankan kode sebagai laravel, ia tidak bisa
+# mengubah kode aplikasi. Hanya folder yang memang ditulis Laravel saat berjalan yang
+# diserahkan ke laravel lewat COPY --chown (bukan dengan menghapus USER).
+COPY --from=vendor /app /app
+COPY --from=vendor --chown=laravel:laravel /app/storage /app/storage
+COPY --from=vendor --chown=laravel:laravel /app/bootstrap/cache /app/bootstrap/cache
+COPY --from=vendor --chown=laravel:laravel /app/database /app/database
+COPY --from=vendor --chown=laravel:laravel /app/.env.example /app/.env
 
-RUN chmod +x docker/entrypoint.sh
+# COPY --chown hanya mengubah pemilik ISI yang disalin, bukan folder tujuannya yang sudah
+# dibuat COPY pertama. Tiga folder itu sendiri diserahkan ke laravel (non-rekursif, tanpa
+# menggandakan isi layer) supaya Laravel bisa membuat berkas baru di dalamnya.
+RUN chown laravel:laravel storage bootstrap/cache database \
+    && chmod +x docker/entrypoint.sh
 
 # LOG_CHANNEL=stdout: log Laravel ditulis ke stdout sebagai JSON, bukan ke storage/logs di dalam
 # container, sehingga dikumpulkan Docker (`docker compose logs backend`) dan ikut dirotasi Docker.

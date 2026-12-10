@@ -24,6 +24,7 @@ class TugasController extends Controller
 
         $tugas = $request->user()->tugas()
             ->when($request->query('status'), fn ($query, $status) => $query->where('status', $status))
+            ->withCount('perpanjangan')
             ->urutanDaftar()
             ->get();
 
@@ -74,7 +75,7 @@ class TugasController extends Controller
 
     private function milikUser(Request $request, string $id): Tugas
     {
-        return $request->user()->tugas()->findOrFail($id);
+        return $request->user()->tugas()->withCount('perpanjangan')->findOrFail($id);
     }
 
     /**
