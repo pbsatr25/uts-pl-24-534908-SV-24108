@@ -1,6 +1,10 @@
 # Build context image backend (folder backend/). Semakin sedikit yang masuk,
 # semakin cepat build dan semakin jarang cache layer batal tanpa alasan.
 
+# Riwayat Git tidak dibutuhkan saat runtime dan bisa membocorkan isi lama repositori
+.git
+.github
+
 # Dependency dipasang ulang di dalam image; rahasia tidak boleh ikut
 vendor
 node_modules

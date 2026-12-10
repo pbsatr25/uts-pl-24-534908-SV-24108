@@ -1,5 +1,10 @@
 # Build context image frontend (folder frontend/).
 
+# Riwayat Git tidak dibutuhkan untuk build dan bisa membocorkan isi lama repositori
+.git
+.gitignore
+.gitattributes
+
 # Dependency dipasang ulang lewat `npm ci`, hasil build dibuat ulang di dalam image
 node_modules
 dist
@@ -16,6 +21,8 @@ coverage
 Dockerfile
 .dockerignore
 src/**/__tests__
+**/*.spec.js
+**/*.test.js
 vitest.config.js
 README.md
 .vscode
