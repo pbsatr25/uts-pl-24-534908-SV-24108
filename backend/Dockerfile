@@ -4,13 +4,14 @@
 # Image backend Laravel 12 yang dilayani FrankenPHP (Caddy + PHP dalam satu binary),
 # menggantikan `php artisan serve` maupun PHP-FPM + Nginx.
 #
-# Versi dikunci sampai patch (FrankenPHP 1.14.0, PHP 8.2.36, Alpine), bukan latest,
+# Versi dikunci sampai patch (FrankenPHP 1.14.2, PHP 8.2.37, Alpine), bukan latest,
 # DAN sampai digest sha256: tag masih bisa ditimpa pemiliknya (re-push), digest tidak.
 # Varian alpine dipilih karena kecil: makin sedikit paket, makin sedikit celah.
 # 1.14.0 menggantikan 1.12.7: binary Go FrankenPHP versi lama membawa 20 CVE HIGH/CRITICAL (Trivy).
+# 1.14.2 menggantikan 1.14.0: binary 1.14.0 dikompilasi dengan Go 1.27.4 (5 CVE HIGH stdlib + x/net).
 # Build context: folder backend/  ->  docker build -t uts-backend ./backend
 # ===========================================================================
-ARG FRANKENPHP_IMAGE=dunglas/frankenphp:1.14.0-php8.2.36-alpine@sha256:3125fbe838f0f793b8b65d9566b1a6875a3f3c3f16b8f5726cfad5d242a0ae78
+ARG FRANKENPHP_IMAGE=dunglas/frankenphp:1.14.2-php8.2.37-alpine@sha256:3df8e6c7e71b5f417680a702d963ef03fc067ac5fe433e87457a4c8885f374c5
 
 # ---------------------------------------------------------------------------
 # Tahap 1 - vendor
