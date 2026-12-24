@@ -45,6 +45,9 @@ RUN apk upgrade --no-cache
 
 # Template diproses envsubst saat container start menjadi /etc/nginx/conf.d/default.conf.
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
+# Header keamanan di-include oleh default.conf. Sengaja di luar conf.d/ agar tidak ikut
+# ter-include otomatis di level http oleh nginx.conf.
+COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 
 # Hanya hasil build (dist/) yang diambil dari tahap 1.
 COPY --from=build /app/dist /usr/share/nginx/html
