@@ -93,7 +93,7 @@ bukan ditulis di komponen. Nilainya `/api`: saat `npm run dev` diteruskan proxy 
 
 | Image | Dockerfile | Isi |
 | --- | --- | --- |
-| Backend | [`backend/Dockerfile`](backend/Dockerfile) | Multi-stage `vendor` → `runtime`, base `dunglas/frankenphp:1.14.0-php8.2.36-alpine` (dikunci sampai digest). Laravel dilayani **FrankenPHP** di port 8000, berjalan sebagai user `laravel` (bukan root); kode aplikasi milik root sehingga hanya bisa dibaca, yang bisa ditulis hanya `storage/`, `bootstrap/cache/`, `database/`, dan `.env` |
+| Backend | [`backend/Dockerfile`](backend/Dockerfile) | Multi-stage `vendor` → `runtime`, base `dunglas/frankenphp:1.14.2-php8.2.37-alpine` (dikunci sampai digest). Laravel dilayani **FrankenPHP** di port 8000, berjalan sebagai user `laravel` (bukan root); kode aplikasi milik root sehingga hanya bisa dibaca, yang bisa ditulis hanya `storage/`, `bootstrap/cache/`, `database/`, dan `.env` |
 | Frontend | [`frontend/Dockerfile`](frontend/Dockerfile) | Multi-stage: `node:24.21.0-alpine3.24` menjalankan `npm ci` + `npm run build`, lalu hasil `dist/` disajikan `nginxinc/nginx-unprivileged:1.31.7-alpine3.24` sebagai uid 101 di port 8080 (tanpa `node_modules`) |
 
 `composer.json` + `composer.lock` (dan `package.json` + `package-lock.json`) disalin dan dipasang

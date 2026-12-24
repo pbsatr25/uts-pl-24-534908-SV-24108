@@ -9,7 +9,12 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # Versi Nginx tidak diumumkan di header Server maupun halaman error.
     server_tokens off;
+
+    # Header keamanan (CSP, X-Frame-Options, nosniff, ...) untuk semua response,
+    # termasuk response /api yang diteruskan dari backend.
+    include /etc/nginx/snippets/security-headers.conf;
 
     # DNS internal Docker (diisi otomatis dari /etc/resolv.conf oleh image Nginx).
     # Nama service "backend" di-resolve saat request datang, bukan saat Nginx start,
@@ -32,6 +37,8 @@ server {
     location /assets/ {
         expires 1y;
         add_header Cache-Control "public, immutable";
+        # add_header di location ini memutus pewarisan dari blok server, jadi di-include lagi.
+        include /etc/nginx/snippets/security-headers.conf;
         try_files $uri =404;
     }
 
